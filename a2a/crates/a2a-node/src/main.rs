@@ -221,9 +221,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     env_logger::init();
     // A2A_CBL_LOG=debug|verbose turns on LiteCore's own console log (all domains).
     if let Ok(l) = std::env::var("A2A_CBL_LOG") {
-        use couchbase_lite::logging::{set_console_log_sink, ConsoleLogSink, DomainMask, Level};
+        use couchbase_lite::logging::{ConsoleLogSink, DomainMask, Level, LogConfig};
         let level = if l == "debug" { Level::Debug } else { Level::Verbose };
-        set_console_log_sink(ConsoleLogSink { level, domains: DomainMask::ALL });
+        if let Err(e) = LogConfig::new().console(ConsoleLogSink { level, domains: DomainMask::ALL }).init() {
+            eprintln!("could not enable LiteCore console log: {e}");
+        }
     }
     let args = parse_args().map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
 

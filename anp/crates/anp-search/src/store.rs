@@ -155,7 +155,7 @@ fn actor(dir: PathBuf, name: String, rx: mpsc::Receiver<Op>, ready: mpsc::Sender
                 let r = (|| {
                     let sql = format!("SELECT META().id AS id FROM {SCOPE}.{COLLECTION}");
                     let q = Query::new(&db, QueryLanguage::N1QL, &sql).map_err(|e| e.to_string())?;
-                    let ids: Vec<String> = q.execute().map_err(|e| e.to_string())?.into_iter().filter_map(|row| row.get(0).as_string().map(str::to_owned)).collect();
+                    let ids: Vec<String> = q.execute().map_err(|e| e.to_string())?.map_rows(|row| row.get(0).as_string().map(str::to_owned)).into_iter().flatten().collect();
                     let mut out = vec![];
                     for id in ids {
                         match coll.get_document(&id) {

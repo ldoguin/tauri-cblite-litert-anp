@@ -262,8 +262,8 @@ fn open_for_reader(trust: &Option<Arc<Trust>>, c: Coll, id: &str, mut v: Value) 
 fn refresh_peers(db: &Database, colls: &mut HashMap<Coll, Collection>, trust: &Option<Arc<Trust>>, guard: &mut Guard) {
     let sql = format!("SELECT META().id AS id FROM {}.{}", SCOPE, Coll::Agents.name());
     if let Ok(q) = Query::new(db, QueryLanguage::N1QL, &sql) {
-        if let Ok(rs) = q.execute() {
-            let ids: Vec<String> = rs.into_iter().filter_map(|row| row.get(0).as_string().map(str::to_owned)).collect();
+        if let Ok(mut rs) = q.execute() {
+            let ids: Vec<String> = rs.map_rows(|row| row.get(0).as_string().map(str::to_owned)).into_iter().flatten().collect();
             for id in ids {
                 let _ = read_checked(colls, trust, guard, Coll::Agents, &id);
             }
@@ -304,8 +304,8 @@ fn actor(
         // arrived while nobody was reading still takes effect.
         let sql = format!("SELECT META().id AS id FROM {}.{}", SCOPE, Coll::Revocations.name());
         if let Ok(q) = Query::new(&db, QueryLanguage::N1QL, &sql) {
-            if let Ok(rs) = q.execute() {
-                let ids: Vec<String> = rs.into_iter().filter_map(|row| row.get(0).as_string().map(str::to_owned)).collect();
+            if let Ok(mut rs) = q.execute() {
+                let ids: Vec<String> = rs.map_rows(|row| row.get(0).as_string().map(str::to_owned)).into_iter().flatten().collect();
                 for id in ids {
                     let _ = read_checked(&mut colls, &trust, &mut guard, Coll::Revocations, &id);
                 }
@@ -370,9 +370,9 @@ fn actor(
                 let r = (|| -> Result<Vec<(String, Value)>, String> {
                     let sql = format!("SELECT META().id AS id FROM {}.{}", SCOPE, c.name());
                     let q = Query::new(&db, QueryLanguage::N1QL, &sql).map_err(|e| e.to_string())?;
-                    let rs = q.execute().map_err(|e| e.to_string())?;
+                    let mut rs = q.execute().map_err(|e| e.to_string())?;
                     let ids: Vec<String> =
-                        rs.into_iter().filter_map(|row| row.get(0).as_string().map(str::to_owned)).collect();
+                        rs.map_rows(|row| row.get(0).as_string().map(str::to_owned)).into_iter().flatten().collect();
                     let mut seen: HashSet<String> = HashSet::new();
                     let mut out = Vec::with_capacity(ids.len());
                     for id in ids {
